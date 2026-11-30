@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-configmap
+  labels:
+    app: postgres
+data:
+  00-restrict-postgres-user.sql: |
+    ALTER ROLE CURRENT_USER NOSUPERUSER NOCREATEROLE;

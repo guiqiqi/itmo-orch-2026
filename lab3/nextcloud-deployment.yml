@@ -29,16 +29,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: nextcloud-configmap
-            - configMapRef:
-                name: postgres-configmap
             - secretRef:
-                name: postgres-secret
-          env:
-            - name: NEXTCLOUD_ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: nextcloud-secret
-                  key: NEXTCLOUD_ADMIN_PASSWORD
+                name: nextcloud-secret
           startupProbe:
             httpGet:
               path: /status.php
@@ -78,7 +70,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: 500m
-              memory: 256Mi
+              memory: 512Mi
           volumeMounts:
             - name: nextcloud-data
               mountPath: /var/www/html

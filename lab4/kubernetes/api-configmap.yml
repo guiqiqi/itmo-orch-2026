@@ -1,10 +1,12 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: notes-config
+  name: notes-api-config
   namespace: lab4
   labels:
     lab: "4"
+    app.kubernetes.io/name: notes-api
+    app.kubernetes.io/component: api
     app.kubernetes.io/part-of: notes-platform
 data:
   APP_HOST: "0.0.0.0"

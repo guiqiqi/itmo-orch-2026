@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-db-config
+  namespace: lab4
+  labels:
+    lab: "4"
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: notes-platform
+data:
+  POSTGRES_DB: "notes"

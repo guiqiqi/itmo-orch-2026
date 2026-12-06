@@ -4,7 +4,7 @@
 
 Лабораторная работа включает в себя специально разработанный API для заметок (Flask Notes API) и базу данных PostgreSQL (такие же, как в первой лабораторной работе), развертывание которых организовано с помощью объектов Kubernetes: Deployments, Services, ConfigMaps, Secrets, PersistentVolumeClaims, Init Containers и проб (probes).
 
-В рамках данного эксперимента создаются два объекта Deployment - `notes-api` и `notes-db`, предназначенные для развертывания API-сервиса и базы данных соответственно. API-сервис использует пользовательский образ `notes-api:1.0.0`, собранный на основе файла `lab4/Dockerfile`. В нем предусмотрен инициализирующий контейнер (Init Container) `init-database`, отвечающий за подготовку базы данных, после чего запускается основной контейнер с приложением. Для постоянного хранения данных в Deployment базы данных используется объект PersistentVolumeClaim (PVC) с именем `notes-db-data`, который монтируется по пути `/var/lib/postgresql/data`. Конфигурационные данные, не требующие защиты, управляются через объект ConfigMap (`notes-config`), а учетные данные для доступа к базе данных хранятся в объекте Secret (`notes-db-secret`). Оба сервиса - API и база данных - предоставляются внутри кластера посредством объектов типа ClusterIP; кроме того, для них настроены пробы (probes) - startup, readiness и liveness, — позволяющие отслеживать состояние контейнеров. Помимо этого, соответствующие ресурсы и поды (Pods) снабжены метками (labels), такими как `lab`, `app.kubernetes.io/part-of` и `app.kubernetes.io/version`, что упрощает их классификацию и управление ими.
+В рамках данного эксперимента создаются два объекта Deployment - `notes-api` и `notes-db`, предназначенные для развертывания API-сервиса и базы данных соответственно. API-сервис использует пользовательский образ `notes-api:1.0.0`, собранный на основе файла `lab4/Dockerfile`. В нем предусмотрен инициализирующий контейнер (Init Container) `init-database`, отвечающий за подготовку базы данных, после чего запускается основной контейнер с приложением. Для постоянного хранения данных в Deployment базы данных используется объект PersistentVolumeClaim (PVC) с именем `notes-db-data`, который монтируется по пути `/var/lib/postgresql/data`. API и база данных используют отдельные объекты ConfigMap и Secret: `notes-api-config`, `notes-api-secret`, `notes-db-config` и `notes-db-secret`. Значения для подключения к PostgreSQL продублированы в конфигурации API, поэтому API не обращается к объектам конфигурации PostgreSQL. Каждый Deployment связан с собственным объектом ClusterIP Service; кроме того, для контейнеров настроены пробы (probes) - startup, readiness и liveness, — позволяющие отслеживать состояние контейнеров. Помимо этого, соответствующие ресурсы и поды (Pods) снабжены метками (labels), такими как `lab`, `app.kubernetes.io/part-of` и `app.kubernetes.io/version`, что упрощает их классификацию и управление ими.
 
 ## Structure
 
@@ -43,8 +43,10 @@ Deployment/notes-api
 
 ### Конфигурация и учетные данные
 
-- `ConfigMap/notes-config` содержит адрес и порт для прослушивания, адрес базы данных, ее название, а также параметры повторных попыток инициализации.
-- `Secret/notes-db-secret` хранит учетные данные `POSTGRES_USER` и `POSTGRES_PASSWORD`.
+- `ConfigMap/notes-api-config` содержит адрес и порт API, адрес и порт базы данных, ее название, а также параметры повторных попыток инициализации.
+- `Secret/notes-api-secret` содержит собственную копию учетных данных `POSTGRES_USER` и `POSTGRES_PASSWORD` для API и Init Container.
+- `ConfigMap/notes-db-config` содержит имя базы данных PostgreSQL.
+- `Secret/notes-db-secret` хранит учетные данные `POSTGRES_USER` и `POSTGRES_PASSWORD` для PostgreSQL.
 
 ### База данных
 
@@ -98,8 +100,10 @@ minikube image build -t notes-api:1.0.0 lab4
 
 ```bash
 kubectl apply -f lab4/kubernetes/namespace.yml \
-  -f lab4/kubernetes/configmap.yml \
-  -f lab4/kubernetes/secret.yml \
+  -f lab4/kubernetes/api-configmap.yml \
+  -f lab4/kubernetes/api-secret.yml \
+  -f lab4/kubernetes/postgres-configmap.yml \
+  -f lab4/kubernetes/postgres-secret.yml \
   -f lab4/kubernetes/postgres-pvc.yml \
   -f lab4/kubernetes/postgres-deployment.yml \
   -f lab4/kubernetes/postgres-service.yml \

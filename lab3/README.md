@@ -20,13 +20,13 @@ URL репозитория: https://github.com/guiqiqi/itmo-orch-2026.git
 | `postgres-deployment.yml`     | Развертывает PostgreSQL, подключает скрипты инициализации и тома данных. |
 | `postgres-service.yml`        | Предоставляет стабильный внутренний адрес для доступа к PostgreSQL внутри кластера. |
 | `postgres-pvc.yml`            | Обеспечивает постоянное хранение данных PostgreSQL, предотвращая их потерю при пересоздании пода (Pod). |
-| `nextcloud-configmap.yml`     | Содержит неконфиденциальные параметры конфигурации Nextcloud. |
-| `nextcloud-secret.yml`        | Содержит пароль администратора Nextcloud.                    |
+| `nextcloud-configmap.yml`     | Содержит неконфиденциальные параметры Nextcloud и собственную копию имени базы данных. |
+| `nextcloud-secret.yml`        | Содержит пароль администратора Nextcloud, а также собственные копии имени пользователя и пароля PostgreSQL. |
 | `nextcloud-deployment.yml`    | Развертывает Nextcloud и настраивает проверки состояния (startup, liveness и readiness probes). |
 | `nextcloud-service.yml`       | Предоставляет доступ к Nextcloud через механизм NodePort.    |
 | `nextcloud-pvc.yml`           | Обеспечивает постоянное хранение конфигурации и пользовательских данных Nextcloud. |
 
-В объектах Deployment используется механизм `envFrom` для загрузки данных из ConfigMap и Secret. Переменная `POSTGRES_DB` берется из `postgres-configmap`, а `POSTGRES_USER` и `POSTGRES_PASSWORD` — из `postgres-secret`. Для Nextcloud такие параметры, как флаги обновлений, хост базы данных, доверенные домены и имя администратора, загружаются из `nextcloud-configmap`, а пароль администратора — из `nextcloud-secret`.
+В объектах Deployment используется только механизм `envFrom` для загрузки данных из ConfigMap и Secret. PostgreSQL получает `POSTGRES_DB` из `postgres-configmap`, а `POSTGRES_USER` и `POSTGRES_PASSWORD` — из `postgres-secret`. Nextcloud получает собственные копии этих значений из `nextcloud-configmap` и `nextcloud-secret`, поэтому его конфигурация не зависит от объектов PostgreSQL. Кроме того, `nextcloud-configmap` содержит флаги обновлений, хост базы данных, доверенные доменные имена и имя администратора, а `nextcloud-secret` — пароль администратора.
 
 Скрипт инициализации в `postgres-init-configmap.yml` выполняет команду `ALTER ROLE CURRENT_USER NOSUPERUSER NOCREATEROLE`. Это гарантирует, что Nextcloud будет использовать уже существующего пользователя базы данных, не пытаясь создавать дополнительные роли в процессе установки. Все три HTTP-пробы для Nextcloud обращаются к эндпоинту `/status.php` с установленным заголовком `Host: 127.0.0.1`. Это необходимо, поскольку kubelet инициирует запросы, используя IP-адрес пода, в то время как Nextcloud принимает только те доменные имена, которые указаны в переменной `NEXTCLOUD_TRUSTED_DOMAINS`. Проба запуска (`startup probe`) предоставляет достаточно времени для выполнения первоначальной установки, предотвращая преждевременный перезапуск пода, который мог бы быть инициирован пробой работоспособности (`liveness probe`) до завершения процесса установки.
 

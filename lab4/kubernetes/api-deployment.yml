@@ -31,9 +31,9 @@ spec:
           command: ["python", "init_db.py"]
           envFrom:
             - configMapRef:
-                name: notes-config
+                name: notes-api-config
             - secretRef:
-                name: notes-db-secret
+                name: notes-api-secret
           resources:
             requests:
               cpu: 50m
@@ -51,9 +51,9 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: notes-config
+                name: notes-api-config
             - secretRef:
-                name: notes-db-secret
+                name: notes-api-secret
           startupProbe:
             httpGet:
               path: /health

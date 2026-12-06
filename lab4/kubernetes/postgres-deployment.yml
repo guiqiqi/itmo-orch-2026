@@ -36,7 +36,7 @@ spec:
               protocol: TCP
           envFrom:
             - configMapRef:
-                name: notes-config
+                name: notes-db-config
             - secretRef:
                 name: notes-db-secret
           startupProbe:
